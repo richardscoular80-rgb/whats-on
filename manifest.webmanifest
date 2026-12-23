@@ -1,0 +1,20 @@
+{
+ "name": "What's on",
+ "short_name": "What's on",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#0B1458",
+ "theme_color": "#0B1458",
+ "icons": [
+  {
+   "src": "icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
