@@ -67,8 +67,8 @@ h2{font-size:20px;font-weight:600;padding:24px 16px 8px}
 .search input{width:100%;height:52px;border-radius:6px;border:2px solid var(--line);background:var(--raise);padding:0 14px;font-size:19px}
 .search input::placeholder{color:var(--soft)}
 nav{position:fixed;inset:auto 0 0;background:var(--ground);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
-.nav-in{display:grid;grid-template-columns:repeat(4,1fr)}
-nav button{height:var(--nav);text-align:center;font-weight:600;font-size:17px;border-top:6px solid var(--k)}
+.nav-in{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{height:var(--nav);text-align:center;font-weight:600;font-size:16px;letter-spacing:-.01em;border-top:6px solid var(--k)}
 nav button[aria-current=page]{background:var(--k);color:#0B1458;font-weight:700}
 dialog{border:0;padding:0;color:#fff;background:var(--raise);width:100%;max-width:680px;max-height:88dvh;margin:auto auto 0;border-radius:14px 14px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:rgba(3,6,40,.72)}
@@ -83,6 +83,13 @@ dialog img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;backgroun
 .d .o{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
 .close{display:block;width:100%;height:50px;border-radius:6px;background:var(--yellow);color:#0B1458;font-weight:700;text-align:center;margin-top:20px}
 .ch{align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.pk{display:grid;grid-template-columns:minmax(0,1fr);width:100%;padding:14px 16px;border-bottom:1px solid var(--line);gap:14px;align-items:start}
+.pk:has(.pi){grid-template-columns:112px minmax(0,1fr)}
+.pi{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:4px;background:var(--fill);display:block}
+.pw{display:block;color:var(--cyan);font-weight:600;font-variant-numeric:tabular-nums;margin-bottom:3px}
+.pb{display:block;margin-top:5px;font-size:17px;line-height:1.4;color:#E3E7FF}.m.film{color:var(--yellow)}
+.pk.lead,.pk.lead:has(.pi){grid-template-columns:minmax(0,1fr);padding:0;gap:0;background:var(--raise)}
+.lead .pi{aspect-ratio:16/9;border-radius:0}.lead .pt{padding:14px 16px 18px;display:block}.lead .t{font-size:30px;line-height:1.1;font-weight:700}
 .no{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.cl .no{flex:none;width:30px;font-size:18px}.fv{display:block;font-size:17px;font-weight:500;color:var(--cyan);letter-spacing:0;margin-top:3px}
 .lg{display:block;width:58px;height:32px;object-fit:contain;object-position:left center}
 .lg.pl{background:#fff;padding:3px 4px;border-radius:4px;object-position:center}
@@ -102,6 +109,7 @@ header .lg{align-self:center;flex:none}
 <main id="app"></main>
 <nav aria-label="Sections"><div class="nav-in">
 <button data-go="now" style="--k:var(--red)">On now</button>
+<button data-go="highlights" style="--k:var(--cyan)">Highlights</button>
 <button data-go="films" style="--k:var(--green)">Films</button>
 <button data-go="search" style="--k:var(--yellow)">Search</button>
 <button data-go="channels" style="--k:var(--blue)">Channels</button>
@@ -154,6 +162,9 @@ function num(id){
   const n=NATION[(/Wales|Scotland|London/.exec(prefs.region)||[])[0]];
   return n&&g in n?n[g]:NUM[g]||0;
 }
+// ITV and others split films around a news bulletin: join the parts back up
+const part2=(l,i)=>{for(let j=i-1;j>=0&&l[i][0]-l[j][1]<=15;j--)if(l[j][2]==l[i][2])return l[i][6]&&l[j][6];return false};
+const ends=(l,i)=>{let e=l[i][1];if(l[i][6])for(let j=i+1;j<l.length&&l[j][0]-e<=15;j++)if(l[j][2]==l[i][2])e=l[j][1];return e};
 const byNum=(a,b)=>(num(a)||999)-(num(b)||999);
 const FIX={"5":"Channel 5","U&Dave ja vu":"U&Dave ja vu","BBC NEWS":"BBC News","5ACTION":"5Action","5STAR":"5Star","5 USA":"5USA"};
 function nice(id,n){
@@ -191,11 +202,11 @@ function reader(){
           const a=tm(/start="([^"]+)"/.exec(tag)?.[1]||""),z=tm(/stop="([^"]+)"/.exec(tag)?.[1]||"");
           if(z>a&&z>from){
             const d=inner(b,"desc"),len=z-a;
-            const film=/<category[^>]*>\s*(Movie|Film)/i.test(b)||(len>=65&&/\[(19|20)\d\d\]|\((19[2-9]\d|20[0-4]\d)\)/.test(d)&&!/<episode-num/.test(b));
+            const film=/<category[^>]*>\s*(Movie|Film)/i.test(b)||/\bfilm\b[^.]*, (19|20)\d\d\./i.test(d)||(len>=65&&/\[(19|20)\d\d\]|\((19[2-9]\d|20[0-4]\d)\)/.test(d)&&!/<episode-num/.test(b));
             const ep=/onscreen">\s*S(\d+)E(\d+)/.exec(b);
             const im=/pd-image\/([0-9a-f-]{36})\//.exec(b);
             const[ti,de,nw]=tidy(inner(b,"title")||"Untitled",d);
-            (progs[id]??=[]).push([a,z,ti,de,im?im[1]:"",ep&&+ep[1]<1900?"Series "+ +ep[1]+", episode "+ +ep[2]:"",film?1:0,nw]);
+            (progs[id]??=[]).push([a,z,ti,de,im?im[1]:"",ep&&+ep[1]<1900?"Series "+ +ep[1]+", episode "+ +ep[2]:"",film?1:0,nw||b.includes("<premiere")?1:0,ep?[+ep[1],+ep[2]]:0]);
             if(++count%4000==0)progress(count);
           }
         }
@@ -208,7 +219,7 @@ function reader(){
     if(count<100)throw new Error("The listings file looked empty");
     for(const id in progs)progs[id].sort((x,y)=>x[0]-y[0]);
     for(const id in names)if(!progs[id])delete names[id];
-    return{at:Date.now(),v:2,names,icons,progs};
+    return{at:Date.now(),v:3,names,icons,progs};
   };
 }
 function readFeed(region,progress){
@@ -247,7 +258,7 @@ const dayName=n=>n==0?"Today":n==1?"Tomorrow":fD.format((tvDay(n)+360)*MIN).repl
 const dayOf=m=>{const f=t=>fD.format(t).replace(",",""),d=f(m*MIN);return d==f(Date.now())?"Today":d==f(Date.now()+DAY)?"Tomorrow":d};
 
 /* ---------- state ---------- */
-let data=null,busy=false,err="",got=0,view="now",chan=null,day=0,at=null,q="",filmDay=0,chDay=0,showMore=false;
+let data=null,busy=false,err="",got=0,view="now",chan=null,day=0,at=null,q="",filmDay=0,chDay=0,hiDay=0,showMore=false;
 const $=s=>document.querySelector(s),app=$("#app"),dlg=$("#dlg");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const nm=id=>nice(id,data.names[id]||id);
@@ -268,10 +279,10 @@ const tag=p=>(p[6]?'<span class="film">Film</span>, ':"")+(p[7]?'<span class="fi
 // logos that are too dark to read on blue get a white background
 const PLATE=/^(5Drama|LegendXtra|TrueCrimeXtra|GBNews|WeDoTVMovies|NowRock|QVC2?\.)/;
 const logo=id=>data.icons?.[id]&&!SNAP?`<img class="lg${PLATE.test(id)?" pl":""}" src="${esc(data.icons[id])}" alt="" loading="lazy" decoding="async">`:"";
-document.addEventListener("error",e=>{if(e.target.classList?.contains("lg"))e.target.remove()},true);
+document.addEventListener("error",e=>{if(e.target.classList?.contains("lg")||e.target.classList?.contains("pi"))e.target.remove()},true);
 /* ---------- film scores, from omdbapi.com ---------- */
 const DAYS30=30*DAY,TITLE_YEAR=/\s*\(((?:19|20)\d\d)\)$/;
-const year=p=>(/[\[(]((?:19|20)\d\d)[\])]/.exec(p[3])||TITLE_YEAR.exec(p[2])||[])[1];
+const year=p=>(/[\[(]((?:19|20)\d\d)[\])]/.exec(p[3])||TITLE_YEAR.exec(p[2])||/\bfilm\b[^.]*, ((?:19|20)\d\d)\./i.exec(p[3])||[])[1];
 const filmKey=p=>p[2].replace(TITLE_YEAR,"").toLowerCase()+"|"+year(p);
 let scores=(()=>{try{return JSON.parse(localStorage.getItem("whatson-scores"))||{}}catch{return{}}})(),scoreErr="",queue=[],working=0,later,pause=0;
 const score=p=>{const s=p[6]&&year(p)&&scores[filmKey(p)];return s&&!s.none?s:null};
@@ -309,7 +320,7 @@ function scoresIn(){
   for(const k in scores)if(Date.now()-scores[k].at>2*DAYS30)delete scores[k];
   try{localStorage.setItem("whatson-scores",JSON.stringify(scores))}catch{}
   if(dlg.open){const b=$("#sc");if(b&&dlg.film)b.innerHTML=scoreBlock(dlg.film)}
-  else if(view=="films"||view=="now")render();
+  else if(view=="films"||view=="now"||view=="highlights")render();
 }
 const scoreLine=p=>{const s=score(p);return!s?"":s.i!=null?`<span class="sc">IMDb ${s.i.toFixed(1)}</span>`:s.m!=null?`<span class="sc">Metacritic ${s.m}</span>`:""};
 function scoreBlock(p){
@@ -343,14 +354,79 @@ function item(id,i,p,sub,past){
 }
 function screenFilms(){
   const a=Math.max(tvDay(filmDay),now()),b=tvDay(filmDay+1),out=[],L=lists();
-  for(const id of L.shown)data.progs[id].forEach((p,i)=>{if(p[6]&&p[1]>a&&p[0]<b&&(filmDay==0||p[0]>=tvDay(filmDay)))out.push([id,i,p])});
+  for(const id of L.shown)data.progs[id].forEach((p,i,l)=>{if(p[6]&&!part2(l,i)&&ends(l,i)>a&&p[0]<b&&(filmDay==0||p[0]>=tvDay(filmDay)))out.push([id,i,p])});
   want(out.map(x=>x[2]),true);
   const best=prefs.best&&prefs.key,rank=p=>{const s=score(p);return s?(s.i??(s.m!=null?s.m/10:-1)):-1};
   out.sort((x,y)=>(best?rank(y[2])-rank(x[2]):0)||x[2][0]-y[2][0]||L.shown.indexOf(x[0])-L.shown.indexOf(y[0]));
   return `<header><h1>Films</h1><span class="clock">${out.length} showing</span></header>${status()}<div class="bar">${daySel("fday",filmDay)}${prefs.key?`<div class="rail"><button data-best="0" aria-pressed="${!best}">By time</button><button data-best="1" aria-pressed="${!!best}">Best rated</button></div>`:""}</div>${scoreMsg()}
-${out.map(([id,i,p])=>item(id,i,p,[scoreLine(p),year(p),nn(id),`until ${hm(p[1])}`].filter(Boolean).join(", "))).join("")||`<p class="note">No films listed on your channels for this day. Try another day.</p>`}`;
+${out.map(([id,i,p])=>item(id,i,p,[scoreLine(p),year(p),nn(id),`until ${hm(ends(data.progs[id],i))}`].filter(Boolean).join(", "))).join("")||`<p class="note">No films listed on your channels for this day. Try another day.</p>`}`;
 }
 const scoreMsg=()=>scoreErr=="key"?`<p class="msg">OMDb didn't accept your key. Check it under Channels, Settings. New keys only work after you click the link in OMDb's email.</p>`:scoreErr=="limit"?`<p class="msg">You've used today's free OMDb lookups. More scores will appear tomorrow.</p>`:!prefs.key&&!SNAP?`<p class="msg">Want review scores here? Add a free OMDb key under Channels, Settings.</p>`:"";
+/* ---------- highlights: how the picks are chosen ---------- */
+// How much a slot on each channel counts. Channels not listed are only considered if starred.
+const BIG={BBCOne:30,ITV1:26,STV:26,UTV:26,Channel4:25,BBCTwo:25,"5":21,BBCFourHD:15,Film4:14,BBCThreeHD:11,SkyArts:11,UAndDave:9,E4:8,ITV2:8,More4:7,ITV4:5,UAndDrama:5,SkyMix:4,S4C:4,BBCScotland:12};
+const NEVER=/^(BBC )?(News|Breakfast|Weather|Newsnight|The Papers|Teleshopping|FYI Daily|The Catch Up|Party Political|Regional|Programmes start|This is BBC|Unwind|Shop|Close)|\bNews\b|Weather\b|^\.\.|Signed|Teleshop|Newsround/i;
+const SOAP=/^(EastEnders|Coronation Street|Emmerdale|Hollyoaks|Home and Away|Neighbours|Casualty|Doctors|River City|Pobol y Cwm)\b/i;
+const OLD=/\b(19[4-9]\d|200\d|201\d)\b.*\b(special|episode|show|edition|from)\b|\b(from|in) (19[5-9]\d|20[01]\d)\b|classic (sitcom|comedy|episode)|\bSitcom\. /i;
+const KIDS=/^(CBBC|CBeebies)\./;
+const seriesPart=p=>{const m=/^(\d+)\/(\d+)\./.exec(p[3]);return m?[+m[1],+m[2]]:p[8]?[p[8][1],0]:null};
+let memo={};
+function airings(){
+  if(memo.at===data.at)return memo; const first={},count={};
+  for(const id in data.progs){if(/Plus1/.test(id))continue;for(const p of data.progs[id]){const k=p[2]+"|"+p[3];if(!(k in first)||p[0]<first[k])first[k]=p[0];const c=id+"|"+p[2];count[c]=(count[c]||0)+1}}
+  return memo={at:data.at,first,count};
+}
+function rate(id,p,end){
+  const k=id.replace(/\.\w+$/,""),g=(/^(BBCOne|BBCTwo|ITV1|STV|UTV|Channel4)/.exec(k)||[k])[0],fav=prefs.fav.includes(id),len=end-p[0];
+  if((!BIG[g]&&!fav)||KIDS.test(id)||/Plus1/.test(id)||!p[3]||len<25||len>300||NEVER.test(p[2])||SOAP.test(p[2]))return -99;
+  const m=airings(),sp=seriesPart(p),mins=(p[0]-tvDay(0)+14400)%1440; let n=(BIG[g]||6)+(fav?12:0);
+  if(p[7])n+=18;
+  // the BBC never marks programmes as new, so give its evening shows the benefit of the doubt
+  else if(/^BBC(One|Two|Four)/.test(id)&&!p[6]&&mins>=13.5*60&&mins<=17*60&&!OLD.test(p[3])&&!OLD.test(p[2]))n+=(/^BBCOne/.test(id)?17:12)/(len<45?3:1);
+  if(sp&&sp[0]==1)n+=8; else if(sp&&sp[1]&&sp[0]==sp[1])n+=4;
+  if(/special|christmas|festive|new year|\blive\b|\bfinal\b|review of the year/i.test(p[2]))n+=8;
+  if(len>=55)n+=6;
+  if(mins>=14*60-1&&mins<=16*60)n+=9; // starts 8pm to 10pm
+  if(p[6]){const s=score(p),y=+year(p)||0;n+=4;if(s&&s.i!=null)n+=Math.max(-22,Math.min(22,(s.i-6.4)*12));if(y>=new Date().getFullYear()-4)n+=7}
+  if(m.first[p[2]+"|"+p[3]]<p[0])n-=24;                       // shown earlier this week
+  if(m.count[id+"|"+p[2]]>=5)n-=20;                             // on most days
+  if(/another chance to see|\brepeat\b|first shown|from the archive/i.test(p[3]))n-=16;
+  return n;
+}
+function picks(from,to,max,perChan,maxFilms){
+  const all=[],L=lists().shown;
+  for(const id of L)data.progs[id].forEach((p,i,l)=>{if(p[0]<from||p[0]>=to||part2(l,i))return;const e=ends(l,i),n=rate(id,p,e);if(n>18)all.push({id,i,p,e,n})});
+  all.sort((a,b)=>b.n-a.n||num(a.id)-num(b.id));
+  const out=[],ch={},ti=new Set();let films=0;
+  for(const x of all){const t=x.p[2].toLowerCase();if(out.length>=max)break;if((ch[x.id]||0)>=perChan||ti.has(t)||(x.p[6]&&films>=maxFilms))continue;ch[x.id]=(ch[x.id]||0)+1;ti.add(t);films+=x.p[6];out.push(x)}
+  return out;
+}
+function blurb(d){
+  d=d.replace(/^\d+\/\d+\.\s*/,"").replace(/^\((19|20)\d\d\)\s*/,"").replace(/\s*[\[(](19|20)\d\d[\])]/g,"").replace(/\s*\[[A-Z, ]+\]/g,"").replace(/\s*(Also in HD|Contains [^.]*|Some (strong|flashing)[^.]*)\.?/g,"").replace(/^(\.\.\.|…)\s*/,"").trim();
+  if(d.length<=190)return d;
+  const c=d.slice(0,190),e=Math.max(c.lastIndexOf(". "),c.lastIndexOf("! "),c.lastIndexOf("? "));
+  return e>70?c.slice(0,e+1):c.replace(/[\s,;:]+\S*$/,"")+"…";
+}
+function why(p){
+  const sp=seriesPart(p),o=[];
+  if(p[6])o.push("Film"+(year(p)?" from "+year(p):"")); else if(p[7]&&sp&&sp[0]==1&&!/special|christmas|festive|new year/i.test(p[2]))o.push("New series"); else if(p[7])o.push("New"); else if(sp&&sp[1]>1&&sp[0]==1)o.push("First of "+sp[1]);
+  if(!p[6]&&sp&&sp[1]>1&&sp[0]==sp[1])o.push("Last of "+sp[1]);
+  const s=p[6]&&scoreLine(p); if(s)o.push(s); return o.join(", ");
+}
+const pickHTML=(x,lead)=>{const{id,i,p,e}=x,t=now(),on=p[0]<=t&&e>t,w=why(p);
+  return `<button class="pk${lead?" lead":""}" data-p="${esc(id)}|${i}">${p[4]&&!SNAP?`<img class="pi" src="https://images.metadata.sky.com/pd-image/${esc(p[4])}/cover" alt="" loading="lazy" decoding="async">`:""}<span class="pt"><span class="pw">${on?"On now, until "+hm(e):`${hm(p[0])} to ${hm(e)}`}, ${nn(id)}</span><span class="t">${esc(p[2])}</span>${w?`<span class="m film">${w}</span>`:""}<span class="pb">${esc(blurb(p[3]))}</span></span></button>`};
+function screenHighlights(){
+  const d=tvDay(hiDay),live=x=>x.e>now();
+  // look up scores first for films that could make the list
+  want(lists().shown.filter(i=>{const k=i.replace(/\.\w+$/,"");return prefs.fav.includes(i)||/^(BBCOne|BBCTwo|ITV1|STV|UTV|Channel4)/.test(k)||BIG[k]}).flatMap(i=>data.progs[i].filter(p=>p[6]&&p[0]>=d&&p[0]<d+17*60)));
+  const eve=picks(d+12.5*60,d+17*60,6,2,2).filter(live),tl=new Set(eve.map(x=>x.p[2])),dayt=picks(d+3*60,d+12.5*60,4,1,3).filter(x=>live(x)&&!tl.has(x.p[2])).slice(0,3);
+  const [lead,...rest]=eve,byT=a=>a.sort((a,b)=>a.p[0]-b.p[0]);
+  const name=hiDay==0?"Tonight":hiDay==1?"Tomorrow night":fW.format((d+360)*MIN)+" night";
+  return `<header><h1>Highlights</h1><span class="clock">${fD.format((d+360)*MIN).replace(",","")}</span></header>${status()}<div class="bar">${daySel("hday",hiDay)}</div>
+<h2>${name}</h2>${lead?pickHTML(lead,true)+byT(rest).map(x=>pickHTML(x)).join(""):`<p class="note">${hiDay==0?"Tonight's highlights have finished. Choose tomorrow to see what's next.":"No highlights found for this evening. Try another day, or show more channels."}</p>`}
+${dayt.length?`<h2>In the daytime</h2>${byT(dayt).map(x=>pickHTML(x)).join("")}`:""}
+<p class="note">Picked automatically from your channels, favouring new programmes, specials and good films. Star a channel to give it more weight.</p>`;
+}
 function screenChannel(){
   const id=chan,l=data.progs[id],a=tvDay(chDay),b=tvDay(chDay+1),fav=prefs.fav.includes(id);
   const isMain=wanted(prefs.region).main.includes(id),vis=lists().shown.includes(id);
@@ -390,10 +466,10 @@ function render(top){
   document.querySelectorAll("nav button").forEach(b=>{const on=b.dataset.go==view||(view=="channel"&&b.dataset.go=="channels");on?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current")});
   if(!data){app.innerHTML=err?`<div class="load"><p class="t">Couldn't load the listings</p><p>Check you're connected to the internet, then try again.</p><button class="txtbtn" id="refresh">Try again</button></div>`:`<div class="load" role="status"><p class="t">Getting this week's listings</p><p>The first time takes a few seconds.</p></div>`;return}
   if(view=="channel"&&!data.names[chan])view="channels";
-  if(Math.max(day,filmDay,chDay)>lastDay())day=filmDay=chDay=0;
+  if(Math.max(day,filmDay,chDay,hiDay)>lastDay())day=filmDay=chDay=hiDay=0;
   if(at!==null&&at<now()-30){at=null;day=0}
   const old=$(".rail")?.scrollLeft||0;
-  app.innerHTML={now:screenNow,films:screenFilms,search:screenSearch,channels:screenChannels,channel:screenChannel}[view]();
+  app.innerHTML={now:screenNow,highlights:screenHighlights,films:screenFilms,search:screenSearch,channels:screenChannels,channel:screenChannel}[view]();
   if($(".rail"))$(".rail").scrollLeft=old;
   if(top){scrollTo(0,0);if(view=="channel"&&chDay==0){const c=$('[aria-current="true"].li');if(c&&c.offsetTop>400)scrollTo(0,c.offsetTop-110)}}
 }
@@ -402,7 +478,7 @@ function detail(id,i){
   const others=[]; const k=p[2]+"|"+p[3];
   for(const c in data.progs)data.progs[c].forEach(x=>{if(x!==p&&x[1]>now()&&(p[6]||p[3])&&(p[6]?x[2]==p[2]&&x[6]:x[2]+"|"+x[3]==k))others.push([c,x])});
   others.sort((a,b)=>a[1][0]-b[1][0]);
-  dlg.innerHTML=`${p[4]&&!SNAP?`<img src="https://images.metadata.sky.com/pd-image/${esc(p[4])}/cover" alt="">`:""}<div class="d"><h3 id="dt">${esc(p[2])}</h3><p style="margin-top:6px;color:var(--cyan)">${nn(id)}, ${dayOf(p[0])} ${hm(p[0])} to ${hm(p[1])}</p>${p[5]?`<p class="m" style="margin-top:2px">${esc(p[5])}</p>`:""}${p[6]?`<div id="sc">${scoreBlock(p)}</div>`:""}<p>${esc(p[3]||"No description in the listings.")}</p>
+  dlg.innerHTML=`${p[4]&&!SNAP?`<img src="https://images.metadata.sky.com/pd-image/${esc(p[4])}/cover" alt="">`:""}<div class="d"><h3 id="dt">${esc(p[2])}</h3><p style="margin-top:6px;color:var(--cyan)">${nn(id)}, ${dayOf(p[0])} ${hm(p[0])} to ${hm(ends(data.progs[id],i))}</p>${p[5]?`<p class="m" style="margin-top:2px">${esc(p[5])}</p>`:""}${p[6]?`<div id="sc">${scoreBlock(p)}</div>`:""}<p>${esc(p[3]||"No description in the listings.")}</p>
 ${others.length?`<h4>Also showing</h4>${others.slice(0,6).map(([c,x])=>`<div class="o"><span>${nn(c)}</span><span class="when">${dayOf(x[0])} ${hm(x[0])}</span></div>`).join("")}`:""}<button class="close" id="close">Close</button></div>`;
   dlg.film=p[6]?p:null; if(p[6])want([p],true);
   const im=dlg.querySelector("img"); if(im)im.onerror=()=>im.remove();
@@ -414,7 +490,7 @@ dlg.addEventListener("close",()=>document.documentElement.style.overflow="");
 function go(h){if(location.hash=="#"+h)route();else location.hash=h}
 function route(){
   const h=decodeURIComponent(location.hash.slice(1)); if(dlg.open)dlg.close();
-  if(h.startsWith("c-")){view="channel";chan=h.slice(2).replace(/--/g,".");chDay=0}else{view=["now","films","search","channels"].includes(h)?h:"now"}
+  if(h.startsWith("c-")){view="channel";chan=h.slice(2).replace(/--/g,".");chDay=0}else{view=["now","highlights","films","search","channels"].includes(h)?h:"now"}
   render(true); if(view=="search"&&!q)$("#q")?.focus();
 }
 addEventListener("hashchange",route);
@@ -436,7 +512,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{const v=+e.target.value;
   if(e.target.id=="day"){day=v;at=v==0?null:tvDay(v)+14*60;render(true);$('.rail [aria-pressed=true]')?.scrollIntoView({inline:"center",block:"nearest"})}
-  if(e.target.id=="fday"){filmDay=v;render(true)} if(e.target.id=="cday"){chDay=v;render(true)}
+  if(e.target.id=="hday"){hiDay=v;render(true)} if(e.target.id=="fday"){filmDay=v;render(true)} if(e.target.id=="cday"){chDay=v;render(true)}
   if(e.target.id=="region"){prefs.region=e.target.value;savePrefs();data=null;render(true);busy=false;update(true)}
 });
 async function saveKey(b){
@@ -453,7 +529,7 @@ let tq;document.addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.val
 /* ---------- start and keep up to date ---------- */
 let run=0;
 async function update(force){
-  if(SNAP||(busy&&!force)||(!force&&data&&data.v==2&&Date.now()-data.at<REFRESH))return;
+  if(SNAP||(busy&&!force)||(!force&&data&&data.v==3&&Date.now()-data.at<REFRESH))return;
   busy=true;const me=++run,region=prefs.region;
   try{const d=await readFeed(region,()=>{});if(me!=run)return;d.region=region;data=d;err="";idb("readwrite",s=>s.put(d,"d")).catch(()=>{})}
   catch(x){if(me!=run)return;err=String(x.message||x);console.warn(err)}
@@ -464,7 +540,7 @@ async function update(force){
   else{render();try{const d=await idb("readonly",s=>s.get("d"));if(d&&d.region==prefs.region)data=d}catch{}}
   route(); update();
 })();
-const tick=()=>{if(document.hidden||dlg.open||!data)return;if((view=="now"&&at===null)||view=="channel")render()};
+const tick=()=>{if(document.hidden||dlg.open||!data)return;if((view=="now"&&at===null)||view=="channel"||view=="highlights")render()};
 setInterval(tick,30000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(scoreErr=="limit")scoreErr="";tick();update()}});
 if(!SNAP&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
