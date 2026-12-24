@@ -36,7 +36,7 @@ h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
 .rail button{flex:none;height:44px;min-width:58px;padding:0 10px;text-align:center;border-radius:6px;color:var(--soft);font-variant-numeric:tabular-nums}
 .rail button[aria-pressed=true]{background:var(--yellow);color:#0B1458;font-weight:700}
 h2{font-size:20px;font-weight:600;padding:24px 16px 8px}
-.row{position:relative;display:grid;grid-template-columns:96px minmax(0,1fr);border-bottom:1px solid var(--line);isolation:isolate}
+.row{position:relative;display:grid;grid-template-columns:110px minmax(0,1fr);border-bottom:1px solid var(--line);isolation:isolate}
 .row .el{position:absolute;inset:0 auto 0 0;background:var(--fill);z-index:-1}
 .ch{padding:13px 6px 13px 16px;color:var(--cyan);font-weight:600;font-size:16px;line-height:1.2;overflow-wrap:break-word}
 .pr{min-width:0;padding:11px 16px 12px 6px;display:block;width:100%}
@@ -82,6 +82,20 @@ dialog img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;backgroun
 .d h4{font-size:18px;font-weight:600;margin:20px 0 4px}
 .d .o{padding:7px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
 .close{display:block;width:100%;height:50px;border-radius:6px;background:var(--yellow);color:#0B1458;font-weight:700;text-align:center;margin-top:20px}
+.ch{align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.no{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.cl .no{flex:none;width:30px;font-size:18px}.fv{display:block;font-size:17px;font-weight:500;color:var(--cyan);letter-spacing:0;margin-top:3px}
+.lg{display:block;width:58px;height:32px;object-fit:contain;object-position:left center}
+.lg.pl{background:#fff;padding:3px 4px;border-radius:4px;object-position:center}
+.cl>button:first-child{display:flex;align-items:center;gap:14px}
+.lgw{flex:none;width:58px}.lgw:empty{display:none}
+header .lg{align-self:center;flex:none}
+.sc{color:var(--yellow);font-weight:600}
+.scs{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px}
+.scs b{font-size:32px;line-height:1;font-weight:700;color:var(--yellow)}.scs small{font-size:16px;color:var(--soft)}.scs span{display:block;color:var(--soft);font-size:16px;margin-top:2px}
+.lk{display:flex;gap:24px;margin-top:6px}a{color:var(--cyan);text-underline-offset:3px}.lk a{min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+.set.key{display:block;padding:12px 16px}.kr{display:flex;gap:8px;margin-top:10px}.kr input{flex:1;min-width:0;height:44px;border-radius:6px;border:1px solid var(--line);background:var(--raise);padding:0 12px}
+.kr button{height:44px;padding:0 16px;border-radius:6px;background:var(--yellow);color:#0B1458;font-weight:700}
+#keymsg:not(:empty){margin-top:8px;color:#fff}
 </style>
 </head>
 <body>
@@ -130,7 +144,18 @@ function wanted(region){
   const itv=/STVC/.test(r[1])?"STVCentralPlus1":/STVN/.test(r[1])?"STVNorthPlus1":"ITV1Plus1"+(/London/.test(r[1])?"London":/Meridian/.test(r[1])?"Meridian":/Central|Anglia/.test(r[1])?"Midlands":"Granada");
   return {main:[r[0],r[3]||"BBCTwoHD.uk",r[1],r[2],...MAIN],extra:["Channel4Plus1"+four+".uk",itv+".uk"]};
 }
-const FIX={"5":"5","U&Dave ja vu":"U&Dave ja vu","BBC NEWS":"BBC News","5ACTION":"5Action","5STAR":"5Star","5 USA":"5USA"};
+// Freeview numbers, from freeview.co.uk's channel listings (18 November 2026, plus 9 December changes)
+const NUM={BBCOne:1,BBCTwo:2,ITV1:3,STV:3,UTV:3,Channel4:4};
+"5:5 ITV2:6 BBCFourHD:9 ITV3:10 SkyMix:11 TLC:12 E4:13 Film4:14 QVC:16 QuestHD:17 More4:18 UAndDave:19 UAndDrama:20 5USA:21 TJC:22 BBCThreeHD:23 UAndW:25 ITV4:26 UAndYesterday:27 ITVQuiz:28 ITV2Plus1:29 E4Plus1:30 E4Extra:31 5Star:32 5Drama:33 GreatTV:34 SkyArts:36 QVC2:37 5Plus1:38 DMAX:39 QuestRed:40 Legend:41 GreatAction:42 FoodNetwork:43 Really:44 GemsTV:45 5Action:46 Film4Plus1:47 Challenge:48 4seven:49 GreatMystery:50 IdealWorld:51 GreatChristmas:52 ThatsTV:56 UAndEden:57 ITV3Plus1:58 ITV4Plus1:59 UAndDramaPlus1:60 GreatTVPlus1:61 Blaze:64 ThatsTV2:65 TBN:66 TrueCrime:67 TrueCrimeXtra:68 LegendXtra:69 QuestPlus1:70 JewelleryMaker:72 HobbyMaker:73 UAndDavejavu:74 RewindTV:81 TalkingPicturesTV:82 TogetherTV:83 PBSAmerica:84 TogetherTVPlus1:90 HighStreetTV1:95 MustHaveIdeas:96 ShopUnlimited:97 WeDoTVMovies:98 TLCPlus1:99 CBBC:201 CBeebies:202 BBCNews:231 BBCParliament:232 SkyNews:233 GBNews:236 BBCRedButton1:250 AlJazeeraEnglish:251 AlJazeeraArabic:252 France24English:255 EuronewsEnglish:257 NHKWorldJapan:272 NewsmaxTV:273 GIGS:284".split(" ").forEach(x=>{const[a,b]=x.split(":");NUM[a]=+b});
+const NATION={Wales:{Channel4:7,S4C:4,E4Plus1:0,TogetherTV:0},Scotland:{BBCFourHD:24,BBCScotland:9,BBCAlba:7},London:{LondonTV:8}};
+function num(id){
+  const k=id.replace(/\.\w+$/,""),g=/Plus1/.test(k)&&/^(ITV1|STV)/.test(k)?"ITVPlus":/^Channel4Plus1/.test(k)?"C4Plus":(/^(BBCOne|BBCTwo|ITV1|STV|UTV|Channel4)/.exec(k)||[k])[0];
+  if(g=="ITVPlus")return 35; if(g=="C4Plus")return 15;
+  const n=NATION[(/Wales|Scotland|London/.exec(prefs.region)||[])[0]];
+  return n&&g in n?n[g]:NUM[g]||0;
+}
+const byNum=(a,b)=>(num(a)||999)-(num(b)||999);
+const FIX={"5":"Channel 5","U&Dave ja vu":"U&Dave ja vu","BBC NEWS":"BBC News","5ACTION":"5Action","5STAR":"5Star","5 USA":"5USA"};
 function nice(id,n){
   n=n.replace(/ HD$/,"");
   if(/^BBCOne/.test(id))return"BBC One"; if(/^BBCTwo/.test(id))return"BBC Two";
@@ -154,12 +179,12 @@ function reader(){
   return async function(url,keepSrc,dropSrc,keep,from,progress){
     const drop=new RegExp(dropSrc),k=new Set(keep),ok=id=>k.has(id)||!drop.test(id);
     const res=await fetch(url,{cache:"no-cache"}); if(!res.ok)throw new Error("HTTP "+res.status);
-    const names={},progs={}; let buf="",head=true,count=0;
+    const names={},icons={},progs={}; let buf="",head=true,count=0;
     const eat=()=>{
       let i=0,e;
       while((e=buf.indexOf("</programme>",i))>=0){
         const s=buf.indexOf("<programme",i);
-        if(head){const h=buf.slice(0,s);for(const m of h.matchAll(/<channel id="([^"]+)">\s*<display-name[^>]*>([^<]*)/g))if(ok(m[1]))names[m[1]]=un(m[2]);head=false}
+        if(head){const h=buf.slice(0,s);for(const m of h.matchAll(/<channel id="([^"]+)">\s*<display-name[^>]*>([^<]*)<\/display-name>(?:\s*<icon src="(https:[^"]+)")?/g))if(ok(m[1])){names[m[1]]=un(m[2]);if(m[3])icons[m[1]]=un(m[3])}head=false}
         const b=buf.slice(s,e),tag=b.slice(0,b.indexOf(">"));
         const id=/channel="([^"]+)"/.exec(tag)?.[1];
         if(id&&names[id]!==undefined){
@@ -183,7 +208,7 @@ function reader(){
     if(count<100)throw new Error("The listings file looked empty");
     for(const id in progs)progs[id].sort((x,y)=>x[0]-y[0]);
     for(const id in names)if(!progs[id])delete names[id];
-    return{at:Date.now(),names,progs};
+    return{at:Date.now(),v:2,names,icons,progs};
   };
 }
 function readFeed(region,progress){
@@ -226,10 +251,11 @@ let data=null,busy=false,err="",got=0,view="now",chan=null,day=0,at=null,q="",fi
 const $=s=>document.querySelector(s),app=$("#app"),dlg=$("#dlg");
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const nm=id=>nice(id,data.names[id]||id);
+const nn=id=>esc(nm(id))+(num(id)?` (${num(id)})`:"");
 function lists(){
-  const w=wanted(prefs.region),main=w.main.filter(i=>data.names[i]);
-  const more=Object.keys(data.names).filter(i=>!main.includes(i)).sort((a,b)=>nm(a).localeCompare(nm(b)));
-  const shown=[...main.filter(i=>!prefs.hide.includes(i)),...more.filter(i=>prefs.show.includes(i)||prefs.fav.includes(i))];
+  const w=wanted(prefs.region),main=w.main.filter(i=>data.names[i]).sort(byNum);
+  const more=Object.keys(data.names).filter(i=>!main.includes(i)).sort((a,b)=>byNum(a,b)||nm(a).localeCompare(nm(b)));
+  const shown=[...main.filter(i=>!prefs.hide.includes(i)),...more.filter(i=>prefs.show.includes(i)||prefs.fav.includes(i))].sort(byNum);
   const fav=shown.filter(i=>prefs.fav.includes(i));
   return{main,more,shown,fav,rest:shown.filter(i=>!prefs.fav.includes(i)),off:main.filter(i=>prefs.hide.includes(i))};
 }
@@ -239,16 +265,71 @@ const left=p=>{const m=Math.ceil(p[1]-now());return m>=60?`${Math.floor(m/60)} h
 const elapsed=(p,t)=>t<p[0]||t>=p[1]?0:Math.round((t-p[0])/(p[1]-p[0])*100);
 
 const tag=p=>(p[6]?'<span class="film">Film</span>, ':"")+(p[7]?'<span class="film">New</span>, ':"");
+// logos that are too dark to read on blue get a white background
+const PLATE=/^(5Drama|LegendXtra|TrueCrimeXtra|GBNews|WeDoTVMovies|NowRock|QVC2?\.)/;
+const logo=id=>data.icons?.[id]&&!SNAP?`<img class="lg${PLATE.test(id)?" pl":""}" src="${esc(data.icons[id])}" alt="" loading="lazy" decoding="async">`:"";
+document.addEventListener("error",e=>{if(e.target.classList?.contains("lg"))e.target.remove()},true);
+/* ---------- film scores, from omdbapi.com ---------- */
+const DAYS30=30*DAY,TITLE_YEAR=/\s*\(((?:19|20)\d\d)\)$/;
+const year=p=>(/[\[(]((?:19|20)\d\d)[\])]/.exec(p[3])||TITLE_YEAR.exec(p[2])||[])[1];
+const filmKey=p=>p[2].replace(TITLE_YEAR,"").toLowerCase()+"|"+year(p);
+let scores=(()=>{try{return JSON.parse(localStorage.getItem("whatson-scores"))||{}}catch{return{}}})(),scoreErr="",queue=[],working=0,later,pause=0;
+const score=p=>{const s=p[6]&&year(p)&&scores[filmKey(p)];return s&&!s.none?s:null};
+const plain=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"").replace(/^the/,"");
+async function lookup(p){
+  const t=p[2].replace(TITLE_YEAR,""),y=+year(p);
+  // the listings and OMDb can disagree by a year
+  for(const yy of[y,y-1,y+1]){
+    const res=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(prefs.key)}&type=movie&t=${encodeURIComponent(t)}&y=${yy}`),j=await res.json().catch(()=>({}));
+    if(res.status==401||/api key|limit/i.test(j.Error||""))throw new Error(/limit/i.test(j.Error||"")?"limit":"key");
+    if(!res.ok)throw new Error("net");
+    if(j.Response=="True"){
+      const a=plain(j.Title||""),b=plain(t); if(!(a==b||(b.length>7&&a.startsWith(b))||(a.length>7&&b.startsWith(a))))continue;
+      const n=v=>v&&v!="N/A"&&isFinite(v)?+v:null,rt=(j.Ratings||[]).find(x=>x.Source=="Rotten Tomatoes");
+      return{i:n(j.imdbRating),m:n(j.Metascore),r:rt?parseInt(rt.Value):null,id:/^tt\d+$/.test(j.imdbID)?j.imdbID:"",at:Date.now()};
+    }
+  }
+  return{none:1,at:Date.now()};
+}
+function want(films,first){
+  if(!prefs.key||SNAP||scoreErr||Date.now()<pause)return;
+  const seen=new Set(queue.map(filmKey)),add=[];
+  for(const p of films){if(!p[6]||!year(p))continue;const k=filmKey(p),s=scores[k];if(seen.has(k)||(s&&Date.now()-s.at<(s.none?7*DAY:DAYS30)))continue;seen.add(k);add.push(p)}
+  queue=first?[...add,...queue]:[...queue,...add]; while(working<4&&queue.length)work();
+}
+const busyKeys=new Set();
+async function work(){
+  const p=queue.shift(),k=filmKey(p); if(busyKeys.has(k))return; working++;busyKeys.add(k);
+  try{scores[k]=await lookup(p)}catch(e){if(["key","limit"].includes(e.message)){scoreErr=e.message;queue=[]}else{pause=Date.now()+5*MIN;queue=[]}}
+  working--;busyKeys.delete(k);
+  clearTimeout(later);later=setTimeout(scoresIn,250);
+  if(queue.length)work();
+}
+function scoresIn(){
+  for(const k in scores)if(Date.now()-scores[k].at>2*DAYS30)delete scores[k];
+  try{localStorage.setItem("whatson-scores",JSON.stringify(scores))}catch{}
+  if(dlg.open){const b=$("#sc");if(b&&dlg.film)b.innerHTML=scoreBlock(dlg.film)}
+  else if(view=="films"||view=="now")render();
+}
+const scoreLine=p=>{const s=score(p);return!s?"":s.i!=null?`<span class="sc">IMDb ${s.i.toFixed(1)}</span>`:s.m!=null?`<span class="sc">Metacritic ${s.m}</span>`:""};
+function scoreBlock(p){
+  const s=score(p),t=p[2].replace(TITLE_YEAR,"");
+  const c=s?[["IMDb",s.i!=null?s.i.toFixed(1):null,"/10"],["Metacritic",s.m,"/100"],["Rotten Tomatoes",s.r,"%"]].filter(x=>x[1]!=null):[];
+  const l=s&&s.id?`https://letterboxd.com/imdb/${s.id}/`:`https://letterboxd.com/search/films/${encodeURIComponent(t)}/`;
+  const im=s&&s.id?`https://www.imdb.com/title/${s.id}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(t+(year(p)?" "+year(p):""))}`;
+  return (c.length?`<div class="scs">${c.map(x=>`<div><b>${x[1]}</b><small>${x[2]}</small><span>${x[0]}</span></div>`).join("")}</div>`:"")+`<div class="lk"><a href="${l}" target="_blank" rel="noopener">Letterboxd</a><a href="${im}" target="_blank" rel="noopener">IMDb</a></div>`;
+}
 /* ---------- screens ---------- */
 function rowsAt(ids,t){
   return ids.map(id=>{
     const l=data.progs[id],i=l.findIndex(p=>p[0]<=t&&p[1]>t),p=l[i];
     const nx=p?l[i+1]:l.find(x=>x[0]>t);
-    return `<div class="row">${p&&at===null?`<i class="el" style="width:${elapsed(p,t)}%"></i>`:""}<button class="ch" data-ch="${esc(id)}" aria-label="${esc(nm(id))} schedule">${esc(nm(id))}</button>
-<button class="pr" data-p="${esc(id)}|${p?i:nx?l.indexOf(nx):-1}">${p?`<span class="t">${esc(p[2])}</span><span class="m">${tag(p)}${at===null?`until ${hm(p[1])}, ${left(p)}`:`${hm(p[0])} to ${hm(p[1])}`}</span>`:`<span class="t">Nothing listed</span>`}${nx?`<span class="n"><b>${hm(nx[0])}</b> ${esc(nx[2])}</span>`:""}</button></div>`}).join("");
+    return `<div class="row">${p&&at===null?`<i class="el" style="width:${elapsed(p,t)}%"></i>`:""}<button class="ch" data-ch="${esc(id)}" aria-label="${esc(nm(id))} schedule">${logo(id)}<span>${esc(nm(id))}${num(id)?` <b class="no">${num(id)}</b>`:""}</span></button>
+<button class="pr" data-p="${esc(id)}|${p?i:nx?l.indexOf(nx):-1}">${p?`<span class="t">${esc(p[2])}</span><span class="m">${tag(p)}${at===null?`until ${hm(p[1])}, ${left(p)}`:`${hm(p[0])} to ${hm(p[1])}`}${scoreLine(p)&&", "+scoreLine(p)}</span>`:`<span class="t">Nothing listed</span>`}${nx?`<span class="n"><b>${hm(nx[0])}</b> ${esc(nx[2])}</span>`:""}</button></div>`}).join("");
 }
 function screenNow(){
   const L=lists(),t=at===null?now():at;
+  want(L.shown.map(i=>data.progs[i].find(p=>p[0]<=t&&p[1]>t)).filter(Boolean));
   const s=day==0?Math.max(tvDay(0),(Math.floor(now()/30)+1)*30):tvDay(day),e=tvDay(day+1);
   let chips=day==0?`<button data-at="now" aria-pressed="${at===null}">Now</button>`:"";
   for(let m=s;m<e;m+=30)chips+=`<button data-at="${m}" aria-pressed="${at===m}">${hm(m)}</button>`;
@@ -260,29 +341,32 @@ function item(id,i,p,sub,past){
   const t=now(),on=p[0]<=t&&p[1]>t;
   return `<button class="li${past&&p[1]<=t?" past":""}" data-p="${esc(id)}|${i}"${on?' aria-current="true"':""}>${on?`<i class="el" style="width:${elapsed(p,t)}%"></i>`:""}<span class="when">${hm(p[0])}</span><span><span class="t">${esc(p[2])}</span><span class="m">${sub}</span></span></button>`;
 }
-const year=p=>(/[\[(]((?:19|20)\d\d)[\])]/.exec(p[3])||[])[1];
 function screenFilms(){
   const a=Math.max(tvDay(filmDay),now()),b=tvDay(filmDay+1),out=[],L=lists();
   for(const id of L.shown)data.progs[id].forEach((p,i)=>{if(p[6]&&p[1]>a&&p[0]<b&&(filmDay==0||p[0]>=tvDay(filmDay)))out.push([id,i,p])});
-  out.sort((x,y)=>x[2][0]-y[2][0]||L.shown.indexOf(x[0])-L.shown.indexOf(y[0]));
-  return `<header><h1>Films</h1><span class="clock">${out.length} showing</span></header>${status()}<div class="bar">${daySel("fday",filmDay)}</div>
-${out.map(([id,i,p])=>item(id,i,p,[year(p),`${esc(nm(id))}`,`until ${hm(p[1])}`].filter(Boolean).join(", "))).join("")||`<p class="note">No films listed on your channels for this day. Try another day.</p>`}`;
+  want(out.map(x=>x[2]),true);
+  const best=prefs.best&&prefs.key,rank=p=>{const s=score(p);return s?(s.i??(s.m!=null?s.m/10:-1)):-1};
+  out.sort((x,y)=>(best?rank(y[2])-rank(x[2]):0)||x[2][0]-y[2][0]||L.shown.indexOf(x[0])-L.shown.indexOf(y[0]));
+  return `<header><h1>Films</h1><span class="clock">${out.length} showing</span></header>${status()}<div class="bar">${daySel("fday",filmDay)}${prefs.key?`<div class="rail"><button data-best="0" aria-pressed="${!best}">By time</button><button data-best="1" aria-pressed="${!!best}">Best rated</button></div>`:""}</div>${scoreMsg()}
+${out.map(([id,i,p])=>item(id,i,p,[scoreLine(p),year(p),nn(id),`until ${hm(p[1])}`].filter(Boolean).join(", "))).join("")||`<p class="note">No films listed on your channels for this day. Try another day.</p>`}`;
 }
+const scoreMsg=()=>scoreErr=="key"?`<p class="msg">OMDb didn't accept your key. Check it under Channels, Settings. New keys only work after you click the link in OMDb's email.</p>`:scoreErr=="limit"?`<p class="msg">You've used today's free OMDb lookups. More scores will appear tomorrow.</p>`:!prefs.key&&!SNAP?`<p class="msg">Want review scores here? Add a free OMDb key under Channels, Settings.</p>`:"";
 function screenChannel(){
   const id=chan,l=data.progs[id],a=tvDay(chDay),b=tvDay(chDay+1),fav=prefs.fav.includes(id);
   const isMain=wanted(prefs.region).main.includes(id),vis=lists().shown.includes(id);
-  return `<header><h1>${esc(nm(id))}</h1>${star(id,fav)}</header><div class="bar">${daySel("cday",chDay)}<button class="txtbtn" data-vis="${esc(id)}">${vis?"Hide this channel":"Show this channel"}</button></div>
+  return `<header>${logo(id)}<h1 style="flex:1">${esc(nm(id))}${num(id)?`<span class="fv">Freeview ${num(id)}</span>`:""}</h1>${star(id,fav)}</header><div class="bar">${daySel("cday",chDay)}<button class="txtbtn" data-vis="${esc(id)}">${vis?"Hide this channel":"Show this channel"}</button></div>
 ${l.map((p,i)=>p[1]>a&&p[0]<b&&(chDay==0||p[0]>=a-30)?item(id,i,p,`${tag(p)}until ${hm(p[1])}`,true):"").join("")||`<p class="note">Nothing listed for this day.</p>`}`;
 }
 const star=(id,on)=>`<button class="star" data-fav="${esc(id)}" aria-pressed="${on}" aria-label="${on?"Remove":"Add"} ${esc(nm(id))} ${on?"from":"to"} your channels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z"/></svg></button>`;
 function screenChannels(){
-  const L=lists(),r=ids=>ids.map(id=>`<div class="cl"><button data-ch="${esc(id)}">${esc(nm(id))}</button>${star(id,prefs.fav.includes(id))}</div>`).join("");
+  const L=lists(),r=ids=>ids.map(id=>`<div class="cl"><button data-ch="${esc(id)}"><b class="no">${num(id)||""}</b><span class="lgw">${logo(id)}</span>${esc(nm(id))}</button>${star(id,prefs.fav.includes(id))}</div>`).join("");
   const more=L.more.filter(i=>!L.shown.includes(i));
   return `<header><h1>Channels</h1></header>${status()}<p class="note" style="padding-top:0">Star a channel to put it at the top of On now. Tap its name for the full schedule.</p>
 ${L.fav.length?`<h2>Your channels</h2>${r(L.fav)}`:""}<h2>${L.fav.length?"Everything else":"All channels"}</h2>${r(L.rest)}
 ${L.off.length?`<h2>Hidden</h2>${r(L.off)}`:""}
 <h2>More channels</h2>${showMore?r(more):`<button class="txtbtn" id="more">Show ${more.length} more, including +1s, shopping and world news</button>`}
 <h2>Settings</h2><label class="set">Region for BBC One, ITV1 and Channel 4${SNAP?`<span class="m">London in this preview</span>`:`<select id="region">${Object.keys(REGIONS).map(x=>`<option${x==prefs.region?" selected":""}>${x}</option>`).join("")}</select>`}</label>
+${SNAP?"":`<div class="set key"><label for="key">Film scores<span class="m">${prefs.key?"On. Your key is saved on this phone only.":`Get a free key from <a href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener">omdbapi.com</a>, then paste it here.`}</span></label><div class="kr"><input id="key" type="text" value="${esc(prefs.key||"")}" placeholder="OMDb key" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button id="savekey">Save key</button></div><p id="keymsg" class="m" role="status"></p></div>`}
 <p class="note">Listings updated ${fD.format(data.at).replace(",","")} at ${hm(data.at/MIN)}.</p>${SNAP?"":`<button class="txtbtn" id="refresh">Update listings</button>`}`;
 }
 function results(){
@@ -294,7 +378,7 @@ function results(){
   const o=[...g.values()]; for(const e of o)e.x.sort((a,b)=>a[2][0]-b[2][0]);
   o.sort((a,b)=>a.sc-b.sc||a.x[0][2][0]-b.x[0][2][0]);
   if(!o.length)return `<p class="note">Nothing in the next week matches “${esc(q.trim())}”. Check the spelling or try fewer words.</p>`;
-  return o.slice(0,60).map(e=>{const[id,i,p]=e.x[0];return item(id,i,p,`${dayOf(p[0])}, ${esc(nm(id))}${e.x.length>1?`, and ${e.x.length-1} more showing${e.x.length>2?"s":""}`:""}`)}).join("");
+  return o.slice(0,60).map(e=>{const[id,i,p]=e.x[0];return item(id,i,p,`${dayOf(p[0])}, ${nn(id)}${e.x.length>1?`, and ${e.x.length-1} more showing${e.x.length>2?"s":""}`:""}`)}).join("");
 }
 const screenSearch=()=>`<header><h1>Search</h1></header>${status()}<div class="search"><input id="q" type="search" placeholder="Programme, actor or sport" aria-label="Search listings" autocomplete="off" autocorrect="off" value="${esc(q)}"></div><div id="res">${results()}</div>`;
 function status(){
@@ -311,15 +395,16 @@ function render(top){
   const old=$(".rail")?.scrollLeft||0;
   app.innerHTML={now:screenNow,films:screenFilms,search:screenSearch,channels:screenChannels,channel:screenChannel}[view]();
   if($(".rail"))$(".rail").scrollLeft=old;
-  if(top){scrollTo(0,0);if(view=="channel"&&chDay==0){const c=$('[aria-current="true"].li');if(c)scrollTo(0,c.offsetTop-110)}}
+  if(top){scrollTo(0,0);if(view=="channel"&&chDay==0){const c=$('[aria-current="true"].li');if(c&&c.offsetTop>400)scrollTo(0,c.offsetTop-110)}}
 }
 function detail(id,i){
   const p=data.progs[id]?.[i]; if(!p)return;
   const others=[]; const k=p[2]+"|"+p[3];
   for(const c in data.progs)data.progs[c].forEach(x=>{if(x!==p&&x[1]>now()&&(p[6]||p[3])&&(p[6]?x[2]==p[2]&&x[6]:x[2]+"|"+x[3]==k))others.push([c,x])});
   others.sort((a,b)=>a[1][0]-b[1][0]);
-  dlg.innerHTML=`${p[4]&&!SNAP?`<img src="https://images.metadata.sky.com/pd-image/${esc(p[4])}/cover" alt="">`:""}<div class="d"><h3 id="dt">${esc(p[2])}</h3><p style="margin-top:6px;color:var(--cyan)">${esc(nm(id))}, ${dayOf(p[0])} ${hm(p[0])} to ${hm(p[1])}</p>${p[5]?`<p class="m" style="margin-top:2px">${esc(p[5])}</p>`:""}<p>${esc(p[3]||"No description in the listings.")}</p>
-${others.length?`<h4>Also showing</h4>${others.slice(0,6).map(([c,x])=>`<div class="o"><span>${esc(nm(c))}</span><span class="when">${dayOf(x[0])} ${hm(x[0])}</span></div>`).join("")}`:""}<button class="close" id="close">Close</button></div>`;
+  dlg.innerHTML=`${p[4]&&!SNAP?`<img src="https://images.metadata.sky.com/pd-image/${esc(p[4])}/cover" alt="">`:""}<div class="d"><h3 id="dt">${esc(p[2])}</h3><p style="margin-top:6px;color:var(--cyan)">${nn(id)}, ${dayOf(p[0])} ${hm(p[0])} to ${hm(p[1])}</p>${p[5]?`<p class="m" style="margin-top:2px">${esc(p[5])}</p>`:""}${p[6]?`<div id="sc">${scoreBlock(p)}</div>`:""}<p>${esc(p[3]||"No description in the listings.")}</p>
+${others.length?`<h4>Also showing</h4>${others.slice(0,6).map(([c,x])=>`<div class="o"><span>${nn(c)}</span><span class="when">${dayOf(x[0])} ${hm(x[0])}</span></div>`).join("")}`:""}<button class="close" id="close">Close</button></div>`;
+  dlg.film=p[6]?p:null; if(p[6])want([p],true);
   const im=dlg.querySelector("img"); if(im)im.onerror=()=>im.remove();
   dlg.showModal(); dlg.scrollTop=0; document.documentElement.style.overflow="hidden";
 }
@@ -344,6 +429,8 @@ document.addEventListener("click",e=>{
   else if(d.fav){flip(prefs.fav,d.fav);prefs.hide=prefs.hide.filter(x=>x!=d.fav);savePrefs();render()}
   else if(d.vis){const id=d.vis;if(lists().shown.includes(id)){prefs.fav=prefs.fav.filter(x=>x!=id);prefs.show=prefs.show.filter(x=>x!=id);if(wanted(prefs.region).main.includes(id))prefs.hide.push(id)}else{prefs.hide=prefs.hide.filter(x=>x!=id);if(!wanted(prefs.region).main.includes(id))prefs.show.push(id)}savePrefs();render()}
   else if(b.id=="close")dlg.close();
+  else if(d.best){prefs.best=+d.best;savePrefs();render(true)}
+  else if(b.id=="savekey")saveKey(b);
   else if(b.id=="more"){showMore=true;render()}
   else if(b.id=="refresh"){b.textContent="Updating…";b.disabled=true;update(true)}
 });
@@ -352,16 +439,25 @@ document.addEventListener("change",e=>{const v=+e.target.value;
   if(e.target.id=="fday"){filmDay=v;render(true)} if(e.target.id=="cday"){chDay=v;render(true)}
   if(e.target.id=="region"){prefs.region=e.target.value;savePrefs();data=null;render(true);busy=false;update(true)}
 });
+async function saveKey(b){
+  const v=$("#key").value.trim(),m=$("#keymsg"); scoreErr="";
+  if(!v){prefs.key="";savePrefs();return render()}
+  if(!/^[a-z0-9]{6,12}$/i.test(v)){m.textContent="That doesn't look like an OMDb key. Paste only the key itself, not the whole link.";return}
+  b.disabled=true;m.textContent="Checking your key…";const old=prefs.key;prefs.key=v;
+  try{await lookup([0,0,"Casablanca","[1942]","","",1]);savePrefs();m.textContent="Key saved. Scores will appear on films."}
+  catch(e){if(e.message=="limit"){savePrefs();m.textContent="Key saved, but today's free lookups are used up."}else{prefs.key=old;m.textContent=e.message=="key"?"OMDb didn't accept that key. If it's new, click the link in OMDb's email first.":"Couldn't reach OMDb to check the key. Try again in a moment."}}
+  b.disabled=false;
+}
 let tq;document.addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.value;clearTimeout(tq);tq=setTimeout(()=>{if($("#res"))$("#res").innerHTML=results()},150)}});
 
 /* ---------- start and keep up to date ---------- */
 let run=0;
 async function update(force){
-  if(SNAP||(busy&&!force)||(!force&&data&&Date.now()-data.at<REFRESH))return;
+  if(SNAP||(busy&&!force)||(!force&&data&&data.v==2&&Date.now()-data.at<REFRESH))return;
   busy=true;const me=++run,region=prefs.region;
   try{const d=await readFeed(region,()=>{});if(me!=run)return;d.region=region;data=d;err="";idb("readwrite",s=>s.put(d,"d")).catch(()=>{})}
   catch(x){if(me!=run)return;err=String(x.message||x);console.warn(err)}
-  busy=false; if(!dlg.open&&!(view=="search"&&document.activeElement?.id=="q"))render();
+  busy=false; if(!dlg.open&&!(view=="search"&&document.activeElement?.id=="q")&&document.activeElement?.id!="key")render();
 }
 (async()=>{
   if(SNAP){render();try{SNAP=data=await(await fetch(SNAP)).json()}catch{err="x"}prefs.region="London"}
@@ -370,7 +466,7 @@ async function update(force){
 })();
 const tick=()=>{if(document.hidden||dlg.open||!data)return;if((view=="now"&&at===null)||view=="channel")render()};
 setInterval(tick,30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){tick();update()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(scoreErr=="limit")scoreErr="";tick();update()}});
 if(!SNAP&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
