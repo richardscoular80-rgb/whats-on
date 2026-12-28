@@ -90,6 +90,7 @@ dialog img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;backgroun
 .pb{display:block;margin-top:5px;font-size:17px;line-height:1.4;color:#E3E7FF}.m.film{color:var(--yellow)}
 .pk.lead,.pk.lead:has(.pi){grid-template-columns:minmax(0,1fr);padding:0;gap:0;background:var(--raise)}
 .lead .pi{aspect-ratio:16/9;border-radius:0}.lead .pt{padding:14px 16px 18px;display:block}.lead .t{font-size:30px;line-height:1.1;font-weight:700}
+.why summary{padding:16px;min-height:48px;color:var(--cyan);font-weight:600;cursor:pointer}
 .no{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.cl .no{flex:none;width:30px;font-size:18px}.fv{display:block;font-size:17px;font-weight:500;color:var(--cyan);letter-spacing:0;margin-top:3px}
 .lg{display:block;width:58px;height:32px;object-fit:contain;object-position:left center}
 .lg.pl{background:#fff;padding:3px 4px;border-radius:4px;object-position:center}
@@ -184,7 +185,7 @@ function reader(){
     let t=Date.UTC(m[1],m[2]-1,m[3],m[4],m[5])/6e4;if(m[6])t-=(m[6]=="-"?-1:1)*(+m[7]*60+ +m[8]);return t};
   const inner=(b,t)=>{const m=new RegExp("<"+t+"(?:\\s[^>]*)?>([^<]*)</"+t+">").exec(b);return m?un(m[1]):""};
   // Long titles arrive as "The League of..." with the rest at the start of the description.
-  const tidy=(t,d)=>{let n=0;if(/^New: /.test(t)){n=1;t=t.slice(5)}
+  const tidy=(t,d)=>{let n=0;if(/^New: /.test(t)){n=1;t=t.slice(5)}t=t.replace(/^FILM: /,"");
     if(/(\.\.\.|…)$/.test(t)){const m=/^(?:\.\.\.|…)\s*([^.:!?]{1,70})([.:!?])\s*/.exec(d);if(m){t=t.replace(/\s*(\.\.\.|…)$/,"")+" "+m[1]+(/[!?]/.test(m[2])?m[2]:"");d=d.slice(m[0].length)||d}}
     return[t,d,n]};
   return async function(url,keepSrc,dropSrc,keep,from,progress){
@@ -219,7 +220,7 @@ function reader(){
     if(count<100)throw new Error("The listings file looked empty");
     for(const id in progs)progs[id].sort((x,y)=>x[0]-y[0]);
     for(const id in names)if(!progs[id])delete names[id];
-    return{at:Date.now(),v:3,names,icons,progs};
+    return{at:Date.now(),v:4,names,icons,progs};
   };
 }
 function readFeed(region,progress){
@@ -282,39 +283,73 @@ const logo=id=>data.icons?.[id]&&!SNAP?`<img class="lg${PLATE.test(id)?" pl":""}
 document.addEventListener("error",e=>{if(e.target.classList?.contains("lg")||e.target.classList?.contains("pi"))e.target.remove()},true);
 /* ---------- film scores, from omdbapi.com ---------- */
 const DAYS30=30*DAY,TITLE_YEAR=/\s*\(((?:19|20)\d\d)\)$/;
-const year=p=>(/[\[(]((?:19|20)\d\d)[\])]/.exec(p[3])||TITLE_YEAR.exec(p[2])||/\bfilm\b[^.]*, ((?:19|20)\d\d)\./i.exec(p[3])||[])[1];
-const filmKey=p=>p[2].replace(TITLE_YEAR,"").toLowerCase()+"|"+year(p);
-let scores=(()=>{try{return JSON.parse(localStorage.getItem("whatson-scores"))||{}}catch{return{}}})(),scoreErr="",queue=[],working=0,later,pause=0;
-const score=p=>{const s=p[6]&&year(p)&&scores[filmKey(p)];return s&&!s.none?s:null};
-const plain=t=>t.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/&/g,"and").replace(/[^a-z0-9]/g,"").replace(/^the/,"");
+const listedYear=p=>(/[\[(]((?:19|20)\d\d)[\])]/.exec(p[3])||TITLE_YEAR.exec(p[2])||/\bfilm\b[^.]*, ((?:19|20)\d\d)\./i.exec(p[3])||[])[1];
+const filmKey=p=>p[2].replace(TITLE_YEAR,"").toLowerCase()+"|"+listedYear(p);
+let scores=(()=>{try{return JSON.parse(localStorage.getItem("whatson-scores"))||{}}catch{return{}}})(),scoreErr="",queue=[],working=0,later,pause=0,fails=0;
+const score=p=>{const s=p[6]&&scores[filmKey(p)];return s&&!s.none?s:null};
+const year=p=>score(p)?.y||listedYear(p);
+const SPELL={honour:"honor",colour:"color",colours:"colors",grey:"gray",neighbour:"neighbor",neighbours:"neighbors",favourite:"favorite",theatre:"theater",one:"1",two:"2",three:"3",ii:"2",iii:"3",iv:"4",and:"",the:"",a:"",of:""};
+const words=t=>t.normalize("NFD").replace(/[\u0300-\u036f'’.]/g,"").toLowerCase().split(/[^a-z0-9]+/).map(w=>w in SPELL?SPELL[w]:w).filter(Boolean);
+const plain=t=>words(t).join("");
+const alike=(a,b)=>{const x=new Set(words(a)),y=new Set(words(b));let n=0;for(const w of x)if(y.has(w))n++;return n/(x.size+y.size-n||1)};
+async function omdb(q){
+  for(let n=0;;n++)try{return await ask(q)}catch(e){if(["key","limit"].includes(e.message)||n>1)throw e;await new Promise(r=>setTimeout(r,600*(n+1)))}
+}
+async function ask(q){
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
+  try{
+    const res=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(prefs.key)}&type=movie&`+new URLSearchParams(q),{signal:c.signal}),j=await res.json().catch(()=>null);
+    const e=j&&j.Error||""; if(/limit/i.test(e))throw new Error("limit"); if(/api key/i.test(e))throw new Error("key");
+    if(!j)throw new Error("net"); return j.Response=="True"?j:null;
+  }finally{clearTimeout(tm)}
+}
+/* Is this really the film being shown? Compare title, year, cast and running time with the listing. */
+function sameFilm(j,t,y,p){
+  const d=plain(p[3]),names=[...(j.Actors||"").split(","),...(j.Director||"").split(",")].map(x=>x.trim()).filter(x=>x.length>4&&x!="N/A");
+  const cast=names.some(n=>d.includes(plain(n))),same=plain(j.Title||"")==plain(t),like=alike(j.Title||"",t),gap=y?Math.abs(parseInt(j.Year)-y):null;
+  const run=parseInt(j.Runtime)||0,slot=p[9]||p[1]-p[0],fits=run>0&&run<=slot+6&&slot<=run*1.55+15;
+  if(run&&run<slot*.4&&!cast)return false; // a short with the same name
+  if(same)return gap!==null&&gap<=1||cast||(gap!==null?(gap<=3||gap%10==0)&&fits:fits&&!/\b(starring|with|featuring) [A-Z]/.test(p[3]));
+  return like>=.5&&cast&&(gap===null||gap<=1)||like>=.6&&gap!==null&&gap<=1&&(cast||fits);
+}
 async function lookup(p){
-  const t=p[2].replace(TITLE_YEAR,""),y=+year(p);
-  // the listings and OMDb can disagree by a year
-  for(const yy of[y,y-1,y+1]){
-    const res=await fetch(`https://www.omdbapi.com/?apikey=${encodeURIComponent(prefs.key)}&type=movie&t=${encodeURIComponent(t)}&y=${yy}`),j=await res.json().catch(()=>({}));
-    if(res.status==401||/api key|limit/i.test(j.Error||""))throw new Error(/limit/i.test(j.Error||"")?"limit":"key");
-    if(!res.ok)throw new Error("net");
-    if(j.Response=="True"){
-      const a=plain(j.Title||""),b=plain(t); if(!(a==b||(b.length>7&&a.startsWith(b))||(a.length>7&&b.startsWith(a))))continue;
-      const n=v=>v&&v!="N/A"&&isFinite(v)?+v:null,rt=(j.Ratings||[]).find(x=>x.Source=="Rotten Tomatoes");
-      return{i:n(j.imdbRating),m:n(j.Metascore),r:rt?parseInt(rt.Value):null,id:/^tt\d+$/.test(j.imdbID)?j.imdbID:"",at:Date.now()};
-    }
+  const t=p[2].replace(TITLE_YEAR,"").replace(/^FILM: /,"").replace(/\s*(\.\.\.|…)$/,""),y=+listedYear(p)||0,seen=new Set();
+  const done=j=>{const n=v=>v&&v!="N/A"&&isFinite(v)?+v:null,rt=(j.Ratings||[]).find(x=>x.Source=="Rotten Tomatoes");
+    return{i:n(j.imdbRating),m:n(j.Metascore),r:rt?parseInt(rt.Value):null,id:/^tt\d+$/.test(j.imdbID)?j.imdbID:"",y:parseInt(j.Year)||0,at:Date.now(),q:2}};
+  // 1: exact title, with the year if there is one
+  let j=await omdb(y?{t,y}:{t}); if(j){seen.add(j.imdbID);if(sameFilm(j,t,y,p))return done(j)}
+  // 2: search by words, then by the start of the title in that year, and check the likeliest few
+  const head=t.split(/[:\-–]/)[0].replace(/[^\p{L}\p{N}' ]/gu," ").replace(/\s+\d+\s*$/,"").trim().split(/\s+/).slice(0,3).join(" ");
+  const tries=[{s:t.replace(/[^\p{L}\p{N}' ]/gu," ").replace(/\s+/g," ").trim()}]; if(y&&head.length>2)tries.push({s:head,y});
+  const long=t.split(/[^\p{L}]+/u).sort((a,b)=>b.length-a.length)[0]; if(y&&long.length>6&&long!=head)tries.push({s:long,y});
+  for(const q of tries){
+    const f=await omdb(q); if(!f)continue;
+    const c=(f.Search||[]).filter(x=>!seen.has(x.imdbID)).map(x=>({x,n:(plain(x.Title)==plain(t)?2:alike(x.Title,t))+(y?Math.max(0,1-Math.abs(parseInt(x.Year)-y)/4):0)})).filter(c=>c.n>=.5).sort((a,b)=>b.n-a.n).slice(0,3);
+    for(const{x}of c){seen.add(x.imdbID);j=await omdb({i:x.imdbID,plot:"short"});if(j&&sameFilm(j,t,y,p))return done(j)}
   }
-  return{none:1,at:Date.now()};
+  return{none:1,at:Date.now(),q:2};
 }
 function want(films,first){
   if(!prefs.key||SNAP||scoreErr||Date.now()<pause)return;
   const seen=new Set(queue.map(filmKey)),add=[];
-  for(const p of films){if(!p[6]||!year(p))continue;const k=filmKey(p),s=scores[k];if(seen.has(k)||(s&&Date.now()-s.at<(s.none?7*DAY:DAYS30)))continue;seen.add(k);add.push(p)}
+  for(const p of films){if(!p[6])continue;const k=filmKey(p),s=scores[k];if(seen.has(k)||busyKeys.has(k)||tried[k]>3||(s&&(s.none?s.q==2&&Date.now()-s.at<7*DAY:Date.now()-s.at<DAYS30)))continue;seen.add(k);add.push(p)}
   queue=first?[...add,...queue]:[...queue,...add]; while(working<4&&queue.length)work();
 }
-const busyKeys=new Set();
+const busyKeys=new Set(),tried={};
 async function work(){
   const p=queue.shift(),k=filmKey(p); if(busyKeys.has(k))return; working++;busyKeys.add(k);
-  try{scores[k]=await lookup(p)}catch(e){if(["key","limit"].includes(e.message)){scoreErr=e.message;queue=[]}else{pause=Date.now()+5*MIN;queue=[]}}
+  try{scores[k]=await lookup(p);fails=0}
+  catch(e){
+    if(["key","limit"].includes(e.message)){scoreErr=e.message;queue=[]}
+    else{ // a dropped connection: try that film again later, and only stop if OMDb seems to be down
+      tried[k]=(tried[k]||0)+1; if(tried[k]<4)queue.push(p);
+      if(++fails>=8){fails=0;queue=[];pause=Date.now()+MIN;setTimeout(()=>{if(!document.hidden&&!dlg.open&&(view=="films"||view=="highlights"))render()},MIN+500)}
+      else await new Promise(r=>setTimeout(r,800));
+    }
+  }
   working--;busyKeys.delete(k);
-  clearTimeout(later);later=setTimeout(scoresIn,250);
-  if(queue.length)work();
+  clearTimeout(later);later=setTimeout(scoresIn,400);
+  while(working<4&&queue.length)work();
 }
 function scoresIn(){
   for(const k in scores)if(Date.now()-scores[k].at>2*DAYS30)delete scores[k];
@@ -355,11 +390,12 @@ function item(id,i,p,sub,past){
 function screenFilms(){
   const a=Math.max(tvDay(filmDay),now()),b=tvDay(filmDay+1),out=[],L=lists();
   for(const id of L.shown)data.progs[id].forEach((p,i,l)=>{if(p[6]&&!part2(l,i)&&ends(l,i)>a&&p[0]<b&&(filmDay==0||p[0]>=tvDay(filmDay)))out.push([id,i,p])});
-  want(out.map(x=>x[2]),true);
+  want(out.map(([id,i,p])=>{p[9]=ends(data.progs[id],i)-p[0];return p}),true);
+  const have=new Set(out.filter(x=>score(x[2])&&scoreLine(x[2])).map(x=>filmKey(x[2]))).size,all=new Set(out.map(x=>filmKey(x[2]))).size,none=[...new Map(out.filter(x=>!scoreLine(x[2])).map(x=>[filmKey(x[2]),x[2]])).values()];
   const best=prefs.best&&prefs.key,rank=p=>{const s=score(p);return s?(s.i??(s.m!=null?s.m/10:-1)):-1};
   out.sort((x,y)=>(best?rank(y[2])-rank(x[2]):0)||x[2][0]-y[2][0]||L.shown.indexOf(x[0])-L.shown.indexOf(y[0]));
-  return `<header><h1>Films</h1><span class="clock">${out.length} showing</span></header>${status()}<div class="bar">${daySel("fday",filmDay)}${prefs.key?`<div class="rail"><button data-best="0" aria-pressed="${!best}">By time</button><button data-best="1" aria-pressed="${!!best}">Best rated</button></div>`:""}</div>${scoreMsg()}
-${out.map(([id,i,p])=>item(id,i,p,[scoreLine(p),year(p),nn(id),`until ${hm(ends(data.progs[id],i))}`].filter(Boolean).join(", "))).join("")||`<p class="note">No films listed on your channels for this day. Try another day.</p>`}`;
+  return `<header><h1>Films</h1><span class="clock">${prefs.key&&!SNAP?`${all} films, ${have} scored`:`${out.length} showing`}</span></header>${status()}<div class="bar">${daySel("fday",filmDay)}${prefs.key?`<div class="rail"><button data-best="0" aria-pressed="${!best}">By time</button><button data-best="1" aria-pressed="${!!best}">Best rated</button></div>`:""}</div>${scoreMsg()}
+${out.map(([id,i,p])=>item(id,i,p,[scoreLine(p),year(p),nn(id),`until ${hm(ends(data.progs[id],i))}`].filter(Boolean).join(", "))).join("")||`<p class="note">No films listed on your channels for this day. Try another day.</p>`}${prefs.key&&none.length&&!SNAP?`<details class="why"><summary>${queue.length||working?"Still looking up scores…":`No score for ${none.length} films`}</summary><p class="note">${none.filter(p=>score(p)).length?`On OMDb, but not rated there yet: ${none.filter(p=>score(p)).map(p=>esc(p[2])).join("; ")}.<br><br>`:""}${none.filter(p=>scores[filmKey(p)]?.none).length?`Couldn't be matched for certain: ${none.filter(p=>scores[filmKey(p)]?.none).map(p=>esc(p[2])).join("; ")}.`:""}</p></details>`:""}`;
 }
 const scoreMsg=()=>scoreErr=="key"?`<p class="msg">OMDb didn't accept your key. Check it under Channels, Settings. New keys only work after you click the link in OMDb's email.</p>`:scoreErr=="limit"?`<p class="msg">You've used today's free OMDb lookups. More scores will appear tomorrow.</p>`:!prefs.key&&!SNAP?`<p class="msg">Want review scores here? Add a free OMDb key under Channels, Settings.</p>`:"";
 /* ---------- highlights: how the picks are chosen ---------- */
@@ -519,7 +555,7 @@ async function saveKey(b){
   const v=$("#key").value.trim(),m=$("#keymsg"); scoreErr="";
   if(!v){prefs.key="";savePrefs();return render()}
   if(!/^[a-z0-9]{6,12}$/i.test(v)){m.textContent="That doesn't look like an OMDb key. Paste only the key itself, not the whole link.";return}
-  b.disabled=true;m.textContent="Checking your key…";const old=prefs.key;prefs.key=v;
+  b.disabled=true;pause=0;m.textContent="Checking your key…";const old=prefs.key;prefs.key=v;
   try{await lookup([0,0,"Casablanca","[1942]","","",1]);savePrefs();m.textContent="Key saved. Scores will appear on films."}
   catch(e){if(e.message=="limit"){savePrefs();m.textContent="Key saved, but today's free lookups are used up."}else{prefs.key=old;m.textContent=e.message=="key"?"OMDb didn't accept that key. If it's new, click the link in OMDb's email first.":"Couldn't reach OMDb to check the key. Try again in a moment."}}
   b.disabled=false;
@@ -529,7 +565,7 @@ let tq;document.addEventListener("input",e=>{if(e.target.id=="q"){q=e.target.val
 /* ---------- start and keep up to date ---------- */
 let run=0;
 async function update(force){
-  if(SNAP||(busy&&!force)||(!force&&data&&data.v==3&&Date.now()-data.at<REFRESH))return;
+  if(SNAP||(busy&&!force)||(!force&&data&&data.v==4&&Date.now()-data.at<REFRESH))return;
   busy=true;const me=++run,region=prefs.region;
   try{const d=await readFeed(region,()=>{});if(me!=run)return;d.region=region;data=d;err="";idb("readwrite",s=>s.put(d,"d")).catch(()=>{})}
   catch(x){if(me!=run)return;err=String(x.message||x);console.warn(err)}
@@ -542,7 +578,7 @@ async function update(force){
 })();
 const tick=()=>{if(document.hidden||dlg.open||!data)return;if((view=="now"&&at===null)||view=="channel"||view=="highlights")render()};
 setInterval(tick,30000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(scoreErr=="limit")scoreErr="";tick();update()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){if(scoreErr=="limit")scoreErr="";for(const k in tried)delete tried[k];tick();update()}});
 if(!SNAP&&"serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
